@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/ProtonMail/go-crypto v1.5.2
+	github.com/creack/pty v1.1.25
 	github.com/hashicorp/hcl/v2 v2.26.0
 	github.com/zclconf/go-cty v1.19.0
 )

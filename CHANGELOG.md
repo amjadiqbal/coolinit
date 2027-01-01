@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2027-01-01)
+
+Fixes how `coolinit run` passes signals on, on Linux and macOS.
+
+- An interrupt (SIGINT) sent only to coolinit, for example by a supervisor, now stops the command. Before, it was ignored.
+- A SIGTERM or SIGHUP sent to the whole process group now reaches the command once. Before, it arrived twice, which Terraform treats as an order to stop at once.
+- The README says what happens when a registry has no signing key for a provider.
+
 ## 0.1.0 (2027-01-01)
 
 First release.

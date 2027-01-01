@@ -41,6 +41,9 @@ Example:
   coolinit run --min-age 7d -- terraform init -upgrade
 `
 
+// witnessCommand is internal: see signals_unix.go.
+const witnessCommand = "internal-signal-witness"
+
 // App holds what the command needs from its surroundings.
 type App struct {
 	Version        string
@@ -69,6 +72,8 @@ func (app App) Main(args []string) int {
 		return app.check(args[1:])
 	case "run":
 		return app.run(args[1:])
+	case witnessCommand:
+		return witness(app.Stdin, app.Stdout)
 	case "version", "--version", "-v":
 		fmt.Fprintln(app.Stdout, "coolinit", app.Version)
 		return 0
@@ -281,6 +286,16 @@ func (app App) run(args []string) int {
 	go func() { _ = server.Serve(listener) }()
 	defer server.Close()
 
+	// From here on a signal must not end coolinit before it has cleaned up.
+	signals := make(chan os.Signal, 4)
+	signal.Notify(signals, forwarded...)
+	defer signal.Stop(signals)
+	relay, err := startRelay()
+	if err != nil {
+		return app.fail(err)
+	}
+	defer relay.close()
+
 	// The directory is private (0700) because the file may carry credentials.
 	dir, err := os.MkdirTemp("", "coolinit-")
 	if err != nil {
@@ -296,9 +311,9 @@ func (app App) run(args []string) int {
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = app.Stdin, app.Stdout, app.Stderr
 	cmd.Env = append(os.Environ(), "TF_CLI_CONFIG_FILE="+configFile)
 
-	signals := make(chan os.Signal, 4)
-	signal.Notify(signals, forwarded...)
-	defer signal.Stop(signals)
+	if len(signals) > 0 {
+		return 1 // stopped before the command started
+	}
 	if err := cmd.Start(); err != nil {
 		return app.fail(err)
 	}
@@ -307,10 +322,7 @@ func (app App) run(args []string) int {
 		for {
 			select {
 			case s := <-signals:
-				// A terminal already sends Ctrl-C to the child as well.
-				if s != os.Interrupt {
-					_ = cmd.Process.Signal(s)
-				}
+				relay.pass(s, cmd.Process)
 			case <-done:
 				return
 			}
