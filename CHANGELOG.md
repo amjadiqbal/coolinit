@@ -5,7 +5,8 @@
 Fixes how `coolinit run` passes signals on, on Linux and macOS.
 
 - An interrupt (SIGINT) sent only to coolinit, for example by a supervisor, now stops the command. Before, it was ignored.
-- A SIGTERM or SIGHUP sent to the whole process group now reaches the command once. Before, it arrived twice, which Terraform treats as an order to stop at once.
+- A SIGTERM or SIGHUP sent to the whole process group now reaches the command once. Before, it arrived twice. Terraform and OpenTofu can take that as an order to stop at once, and a forced stop during `apply` can lose state.
+- Ctrl-C in a terminal was not affected. Pressing it again still forces a stop.
 - The README says what happens when a registry has no signing key for a provider.
 
 ## 0.1.0 (2027-01-01)
