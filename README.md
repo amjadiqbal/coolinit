@@ -86,6 +86,7 @@ OpenTofu's registry also has a `published` date, which coolinit does not use. It
 - **No known date means refused**, unless you allow it.
 - **Modules are not covered**, only providers. Modules install as usual.
 - **Only the two public registries are supported.** Under `coolinit run`, providers from any other host, and from local plugin directories such as `~/.terraform.d/plugins`, are blocked. `--allow registry.example.com/mycorp/*` lets a host through with no age check.
+- Signature checks are exactly as strict as without coolinit. OpenTofu, for example, installs a provider with a notice when its registry holds no signing key for it.
 - `run` refuses to start if your CLI config has a `provider_installation` block, because mirrors and overrides set there would bypass the cooldown. `check` still works.
 - It protects commands started through it. It cannot stop someone who runs `terraform init` directly or passes `-plugin-dir`, so use `check` in CI as well.
 - OpenTofu's registry began recording dates on 2026-04-21 and gives that date to everything older. A minimum age that reaches back past it refuses every version there.
